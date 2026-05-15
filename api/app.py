@@ -1,10 +1,18 @@
-from flask import Flask, jsonify
+import os
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 import pyodbc
 import pandas as pd
 
-app = Flask(__name__)
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+DASHBOARD_DIR = os.path.join(BASE_DIR, 'dashboard')
+
+app = Flask(__name__, static_folder=DASHBOARD_DIR, static_url_path='')
 CORS(app)
+
+@app.route('/')
+def index():
+    return send_from_directory(os.path.join(DASHBOARD_DIR, 'html'), 'index.html')
 
 # =========================================
 # SQL CONNECTION
@@ -67,11 +75,8 @@ def top_products():
 def regional_sales():
 
     query = """
-    SELECT
-        Region,
-        SUM(Sales) AS Total_Sales
-    FROM FactSales
-    GROUP BY Region
+    SELECT *
+    FROM vw_regional_sales
     """
 
     df = pd.read_sql(query, conn)
@@ -86,11 +91,8 @@ def regional_sales():
 def customer_segments():
 
     query = """
-    SELECT
-        Customer_Segment,
-        COUNT(*) AS Total_Customers
-    FROM FactSales
-    GROUP BY Customer_Segment
+    SELECT *
+    FROM vw_customer_segments
     """
 
     df = pd.read_sql(query, conn)

@@ -1,4 +1,6 @@
-const API_URL = 'http://127.0.0.1:5000';
+const API_URL = '';
+let monthlySalesData = [];
+let revenueChartInstance = null;
 
 /* =========================================
    دوال ذكية لسحب البيانات بدون مشاكل الحروف
@@ -28,6 +30,58 @@ function getStr(item, keyName) {
     return actualKey ? String(item[actualKey]) : 'Unknown';
 }
 
+function setInsightCard(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.innerText = value;
+}
+
+function parseDateInput(value) {
+    return value ? new Date(value) : null;
+}
+
+function recordToMonthDate(item) {
+    const year = getNum(item, 'order_year');
+    const month = getNum(item, 'order_month');
+    if (!year || !month) return null;
+    return new Date(year, month - 1, 1);
+}
+
+function filterMonthlyData(data) {
+    const startDate = parseDateInput(document.getElementById('startDate').value);
+    const endDate = parseDateInput(document.getElementById('endDate').value);
+    if (!startDate && !endDate) return data;
+    return data.filter(item => {
+        const date = recordToMonthDate(item);
+        if (!date) return false;
+        if (startDate && date < startDate) return false;
+        if (endDate && date > endDate) return false;
+        return true;
+    });
+}
+
+function downloadCSV(records, filename) {
+    if (!records || records.length === 0) {
+        alert('لا توجد بيانات للتصدير');
+        return;
+    }
+
+    const headers = Object.keys(records[0]);
+    const csvRows = [headers.join(',')];
+
+    records.forEach(row => {
+        csvRows.push(headers.map(field => {
+            const value = row[field] === null || row[field] === undefined ? '' : String(row[field]);
+            return `"${value.replace(/"/g, '""')}"`;
+        }).join(','));
+    });
+
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute('download', filename);
+    link.click();
+}
+
 
 /* =========================================
    1. الكاردات (KPIs)
@@ -52,24 +106,44 @@ async function loadKPIs() {
 async function loadRevenueChart() {
     try {
         const data = await fetchData('monthly-sales');
-        const ctx = document.getElementById('revenueChart');
-        if (!data || data.length === 0 || !ctx) return;
+        if (!data || data.length === 0) return;
+        monthlySalesData = data;
+        renderRevenueChart(filterMonthlyData(monthlySalesData));
+    } catch (e) {
+        console.error('Revenue Chart Failed', e);
+    }
+}
 
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: data.map(item => `${getNum(item, 'order_year')}-${getNum(item, 'order_month')}`),
-                datasets: [{
-                    label: 'Monthly Revenue',
-                    data: data.map(item => getNum(item, 'monthly_revenue')),
-                    borderColor: '#38bdf8',
-                    backgroundColor: 'rgba(56, 189, 248, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }]
+function renderRevenueChart(data) {
+    const ctx = document.getElementById('revenueChart');
+    if (!ctx) return;
+    if (revenueChartInstance) revenueChartInstance.destroy();
+
+    const labels = data.map(item => `${getNum(item, 'order_year')}-${String(getNum(item, 'order_month')).padStart(2, '0')}`);
+    const values = data.map(item => getNum(item, 'monthly_revenue'));
+
+    revenueChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Monthly Revenue',
+                data: values,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 3,
+                pointBackgroundColor: '#38bdf8'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
             }
-        });
-    } catch (e) { console.error("Revenue Chart Failed", e); }
+        }
+    });
 }
 
 
@@ -90,11 +164,24 @@ async function loadRegionChart() {
                     label: 'Total Sales',
                     data: data.map(item => getNum(item, 'total_sales')),
                     backgroundColor: '#38bdf8',
-                    borderRadius: 5
+                    borderRadius: 8
                 }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true }
+                }
             }
         });
-    } catch (e) { console.error("Region Chart Failed", e); }
+
+        if (data.length > 0) {
+            const topRegion = data.reduce((best, row) => getNum(row, 'total_sales') > getNum(best, 'total_sales') ? row : best, data[0]);
+            setInsightCard('topRegion', getStr(topRegion, 'region'));
+        }
+    } catch (e) {
+        console.error('Region Chart Failed', e);
+    }
 }
 
 
@@ -115,9 +202,18 @@ async function loadTopProductsChart() {
                     data: data.map(item => getNum(item, 'total_sales')),
                     backgroundColor: ['#38bdf8', '#fbbf24', '#f87171', '#34d399', '#a78bfa']
                 }]
-            }
+            },
+            options: { responsive: true }
         });
-    } catch (e) { console.error("Top Products Failed", e); }
+
+        if (data.length > 0) {
+            setInsightCard('bestProduct', getStr(data[0], 'product_name'));
+            const lowSales = [...data].sort((a, b) => getNum(a, 'total_sales') - getNum(b, 'total_sales')).slice(0, 3);
+            setInsightCard('riskProducts', lowSales.map(item => getStr(item, 'product_name')).join(', ') || 'N/A');
+        }
+    } catch (e) {
+        console.error('Top Products Failed', e);
+    }
 }
 
 
@@ -138,11 +234,41 @@ async function loadCustomerSegmentsChart() {
                     data: data.map(item => getNum(item, 'total_customers')),
                     backgroundColor: ['#6366f1', '#ec4899', '#f59e0b', '#10b981']
                 }]
-            }
+            },
+            options: { responsive: true }
         });
-    } catch (e) { console.error("Segments Chart Failed", e); }
+    } catch (e) {
+        console.error('Segments Chart Failed', e);
+    }
 }
 
+function updateDateFilter() {
+    if (monthlySalesData && monthlySalesData.length > 0) {
+        renderRevenueChart(filterMonthlyData(monthlySalesData));
+    }
+}
+
+function initControls() {
+    const exportBtn = document.getElementById('exportBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const startDate = document.getElementById('startDate');
+    const endDate = document.getElementById('endDate');
+
+    exportBtn?.addEventListener('click', () => downloadCSV(monthlySalesData, 'monthly_sales.csv'));
+    themeBtn?.addEventListener('click', () => {
+        document.body.classList.toggle('light-mode');
+        const isLight = document.body.classList.contains('light-mode');
+        localStorage.setItem('dashboardTheme', isLight ? 'light' : 'dark');
+    });
+
+    startDate?.addEventListener('change', updateDateFilter);
+    endDate?.addEventListener('change', updateDateFilter);
+
+    const savedTheme = localStorage.getItem('dashboardTheme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-mode');
+    }
+}
 
 /* =========================================
    التشغيل الأساسي
@@ -153,11 +279,5 @@ document.addEventListener('DOMContentLoaded', () => {
     loadRegionChart();
     loadTopProductsChart();
     loadCustomerSegmentsChart();
+    initControls();
 });
-
-// تفعيل زر الـ Light/Dark Mode
-if(document.getElementById('themeBtn')) {
-    document.getElementById('themeBtn').addEventListener('click', () => {
-        document.body.classList.toggle('light-mode');
-    });
-}
