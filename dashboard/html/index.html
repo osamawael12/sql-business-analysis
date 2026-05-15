@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Retail Intelligence Dashboard</title>
+
+    <!-- CSS (fixed path) -->
+    <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>Retail BI</h2>
+        </div>
+
+        <ul class="nav-links">
+            <li>Dashboard</li>
+            <li>Revenue Analytics</li>
+            <li>Customer Analytics</li>
+            <li>Product Analytics</li>
+            <li>Regional Analytics</li>
+            <li>Trend Analysis</li>
+        </ul>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="header">
+
+            <div>
+                <h1>Retail Intelligence Analytics Platform</h1>
+                <p>Enterprise Retail Business Dashboard</p>
+            </div>
+
+            <div class="top-controls">
+
+                <div class="filter-box">
+                    <label>Start Date</label>
+                    <input type="date" id="startDate">
+                </div>
+
+                <div class="filter-box">
+                    <label>End Date</label>
+                    <input type="date" id="endDate">
+                </div>
+
+                <button id="exportBtn">Export CSV</button>
+                <button id="themeBtn">Toggle Theme</button>
+
+            </div>
+
+        </header>
+
+
+        <!-- KPI CARDS -->
+        <section class="kpi-container">
+
+            <div class="kpi-card">
+                <h3>Total Revenue</h3>
+                <p id="revenue">$0</p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>Total Profit</h3>
+                <p id="profit">$0</p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>Total Orders</h3>
+                <p id="orders">0</p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>Total Customers</h3>
+                <p id="customers">0</p>
+            </div>
+
+        </section>
+
+
+        <!-- INSIGHTS -->
+        <section class="insights-container">
+
+            <div class="insight-card">
+                <h3>🔥 Top Region</h3>
+                <p id="topRegion">Loading...</p>
+            </div>
+
+            <div class="insight-card">
+                <h3>📈 Best Product</h3>
+                <p id="bestProduct">Loading...</p>
+            </div>
+
+            <div class="insight-card">
+                <h3>⚠ Risk Products</h3>
+                <p id="riskProducts">Loading...</p>
+            </div>
+
+        </section>
+
+
+        <!-- CHARTS -->
+        <section class="charts-grid">
+
+            <div class="chart-card">
+                <h3>Monthly Revenue Trend</h3>
+                <canvas id="revenueChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h3>Regional Sales Analysis</h3>
+                <canvas id="regionChart"></canvas>
+            </div>
+
+        </section>
+
+
+        <section class="charts-grid">
+
+            <div class="chart-card">
+                <h3>Top Products</h3>
+                <canvas id="topProductsChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h3>Customer Segments</h3>
+                <canvas id="customerSegmentChart"></canvas>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- JS (fixed path) -->
+    <script src="../js/app.js"></script>
+
+</body>
+
+</html>
